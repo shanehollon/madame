@@ -125,4 +125,22 @@ describe("editor", () => {
     els.textarea.dispatchEvent(new MouseEvent("mouseleave"));
     expect(seen).toEqual([0, null]);
   });
+
+  const config = {
+    tab_size: 2,
+    tab_inserts_spaces: true,
+    word_wrap: true,
+    font_family: null,
+    font_size: 14,
+    syntax_highlighting: false,
+  };
+
+  it("keeps measurable plain text in the overlay when highlighting is off", () => {
+    const e = createEditor(els.textarea, els.highlight, els.bands);
+    e.setText("# heading\nbody");
+    e.applyConfig(config);
+    expect(els.highlight.textContent).toBe("# heading\nbody");
+    expect(els.highlight.querySelector(".tok-heading")).toBeNull();
+    expect(els.stack.classList.contains("no-highlight")).toBe(true);
+  });
 });

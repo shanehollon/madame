@@ -194,8 +194,9 @@ body[data-platform="macos"] .titlebar .window-controls { display: none; }
   overflow-x: auto;
 }
 
-/* Disable highlighting (config flag): hide the layer and restore textarea colors. */
-.pane.editor-pane .editor-stack.no-highlight .editor-highlight { display: none; }
+/* Disable highlighting (config flag): restore textarea colors. Keep the
+   overlay in layout so line metrics stay measurable; just don't show it. */
+.pane.editor-pane .editor-stack.no-highlight .editor-highlight { visibility: hidden; }
 .pane.editor-pane .editor-stack.no-highlight textarea {
   color: var(--editor-fg);
   background: transparent;

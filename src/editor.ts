@@ -31,13 +31,19 @@ export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement, ba
 
   const stack = el.parentElement; // .editor-stack
 
+  const paint = () => {
+    if (highlightingEnabled) {
+      highlight.innerHTML = renderHighlight(el.value);
+    } else {
+      highlight.textContent = el.value.endsWith("\n") ? `${el.value} ` : el.value;
+    }
+  };
+
   const scheduleHighlight = () => {
-    if (!highlightingEnabled) return;
     if (rafId !== null) return;
     rafId = requestAnimationFrame(() => {
       rafId = null;
-      if (!highlightingEnabled) return;
-      highlight.innerHTML = renderHighlight(el.value);
+      paint();
       invalidateMetrics();
     });
   };
@@ -192,11 +198,7 @@ export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement, ba
 
       highlightingEnabled = cfg.syntax_highlighting;
       if (stack) stack.classList.toggle("no-highlight", !highlightingEnabled);
-      if (highlightingEnabled) {
-        scheduleHighlight();
-      } else {
-        highlight.innerHTML = "";
-      }
+      paint();
     },
     getElement: () => el,
     getVisibleTopLine() {
