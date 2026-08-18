@@ -98,4 +98,48 @@ describe("block-link", () => {
     expect(li.textContent).toContain("changed");
     expect(li.classList.contains("block-caret")).toBe(true);
   });
+
+  // The above tests all drive hover through the editor mock's onHoverLine
+  // path. The preview root's own mouseover/mouseleave wiring is exercised
+  // separately below, since that pairing (bubbling mouseover, non-bubbling
+  // mouseleave) is real, load-bearing behaviour with no other coverage.
+
+  it("highlights the block on a real preview mouseover, even from a nested inline element", () => {
+    const { container, editor, link } = setup("- one\n- **two**");
+    link.setEnabled(true);
+    // The target is the <strong> inside the second <li>, not the <li> itself,
+    // so this exercises findBlockByElement's closest() walk-up as well as
+    // mouseover's bubbling to the single listener on the preview root.
+    const strong = container.querySelector("strong")!;
+    strong.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+    const items = container.querySelectorAll("li");
+    expect(items[1].classList.contains("block-hover")).toBe(true);
+    expect(editor.getBands()).toEqual([{ start: 1, end: 2, kind: "hover" }]);
+  });
+
+  it("clears hover on a real preview mouseleave while the caret survives", () => {
+    const { container, editor, link } = setup("- one\n- two");
+    link.setEnabled(true);
+    editor.fireCursor(0);
+    const secondItem = container.querySelectorAll("li")[1];
+    secondItem.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+    expect(secondItem.classList.contains("block-hover")).toBe(true);
+    // mouseleave does not bubble, so it must be dispatched on the element the
+    // listener is actually attached to: the preview root itself.
+    container.dispatchEvent(new MouseEvent("mouseleave"));
+    const items = container.querySelectorAll("li");
+    expect(items[0].classList.contains("block-caret")).toBe(true);
+    expect(items[1].classList.contains("block-hover")).toBe(false);
+    expect(editor.getBands()).toEqual([{ start: 0, end: 1, kind: "caret" }]);
+  });
+
+  it("resolves a real mouseover on nested list content to the innermost block", () => {
+    const { container, link } = setup("- outer\n  - *inner*");
+    link.setEnabled(true);
+    const em = container.querySelector("em")!;
+    em.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+    const items = container.querySelectorAll("li");
+    expect(items[0].classList.contains("block-hover")).toBe(false);
+    expect(items[1].classList.contains("block-hover")).toBe(true);
+  });
 });
