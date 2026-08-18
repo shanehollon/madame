@@ -30,6 +30,7 @@ export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement, _b
       rafId = null;
       if (!highlightingEnabled) return;
       highlight.innerHTML = renderHighlight(el.value);
+      invalidateMetrics();
     });
   };
 

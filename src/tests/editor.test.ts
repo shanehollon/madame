@@ -48,4 +48,21 @@ describe("editor", () => {
     els.textarea.scrollTop = 0;
     expect(e.getVisibleTopLine()).toBe(0);
   });
+
+  it("accounts for padding when computing visible top line", () => {
+    // This test verifies the crucial + paddingTop term in the coordinate conversion.
+    // With paddingTop = 10px and lineHeight = 20px:
+    //   tops[0] = 10, tops[1] = 30, tops[2] = 50, tops[3] = 70, ...
+    // At scrollTop = 40:
+    //   lineAtContentY(40 + 10) = lineAtContentY(50) = 2 (exactly on tops[2])
+    // If the + paddingTop term were dropped:
+    //   lineAtContentY(40) would fall between tops[1]=30 and tops[2]=50,
+    //   returning 1 + (40-30)/(50-30) = 1.5
+    // So this test returns 2 with the correct implementation and ~1.5 without it.
+    els.textarea.style.padding = "10px";
+    const e = createEditor(els.textarea, els.highlight, els.bands);
+    e.setText("a\nb\nc\nd\ne");
+    els.textarea.scrollTop = 40;
+    expect(e.getVisibleTopLine()).toBe(2);
+  });
 });
