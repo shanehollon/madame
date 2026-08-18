@@ -129,8 +129,11 @@ function nodePos(node: HTMLElement, scroller: HTMLElement): number {
 }
 
 function readBlock(node: HTMLElement): Block | null {
-  const start = Number(node.getAttribute("data-block-start"));
-  const end = Number(node.getAttribute("data-block-end"));
+  const startAttr = node.getAttribute("data-block-start");
+  const endAttr = node.getAttribute("data-block-end");
+  if (startAttr === null || endAttr === null) return null;
+  const start = Number(startAttr);
+  const end = Number(endAttr);
   if (!Number.isFinite(start) || !Number.isFinite(end)) return null;
   return { start, end, el: node };
 }
