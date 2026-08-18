@@ -1,6 +1,8 @@
 export interface Splitter {
   setRatio(r: number): void;
   getRatio(): number;
+  /** Re-apply sizing after pane visibility changes (e.g. editor/preview-only mode). */
+  refresh(): void;
   onResize(cb: (ratio: number) => void): void;
 }
 
@@ -55,6 +57,7 @@ export function createSplitter(params: {
   return {
     setRatio(r) { ratio = r; apply(); },
     getRatio: () => ratio,
+    refresh: apply,
     onResize(cb) { listeners.push(cb); },
   };
 }
