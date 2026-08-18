@@ -290,4 +290,33 @@ describe("preview", () => {
     expect(container.querySelector("ul")?.getAttribute("data-source-line")).toBe("0");
     expect(container.querySelector("li")?.getAttribute("data-source-line")).toBeNull();
   });
+
+  it("finds the list item rather than the enclosing list", () => {
+    const p = createPreview(container);
+    p.render("- one\n- two");
+    const b = p.findBlockByLine(1);
+    expect(b?.el.tagName).toBe("LI");
+    expect(b?.start).toBe(1);
+    expect(b?.end).toBe(2);
+  });
+
+  it("returns null for a blank line between two blocks", () => {
+    const p = createPreview(container);
+    p.render("first\n\nsecond");
+    expect(p.findBlockByLine(1)).toBeNull();
+  });
+
+  it("finds the innermost block containing a target node", () => {
+    const p = createPreview(container);
+    p.render("- one\n- two");
+    const li = container.querySelectorAll("li")[0];
+    const b = p.findBlockByElement(li.firstChild);
+    expect(b?.el).toBe(li);
+  });
+
+  it("returns null for a target outside the preview", () => {
+    const p = createPreview(container);
+    p.render("hello");
+    expect(p.findBlockByElement(document.body)).toBeNull();
+  });
 });

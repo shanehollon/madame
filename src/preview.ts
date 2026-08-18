@@ -8,6 +8,12 @@ import anchor from "markdown-it-anchor";
 import hljs from "highlight.js";
 import { convertFileSrc } from "@tauri-apps/api/core";
 
+export interface Block {
+  start: number;
+  end: number;
+  el: HTMLElement;
+}
+
 export interface Preview {
   render(md: string, baseDir?: string): void;
   getElement(): HTMLElement;
@@ -15,6 +21,8 @@ export interface Preview {
   getFirstVisibleSourceLine(): number;
   scrollToSourceLine(line: number, offsetFromTop?: number): void;
   isSourceLineVisible(line: number): boolean;
+  findBlockByLine(line: number): Block | null;
+  findBlockByElement(target: EventTarget | null): Block | null;
 }
 
 function frontmatterRule(state: StateBlock, startLine: number, endLine: number, silent: boolean): boolean {
@@ -120,6 +128,13 @@ function nodePos(node: HTMLElement, scroller: HTMLElement): number {
   return node.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
 }
 
+function readBlock(node: HTMLElement): Block | null {
+  const start = node.getAttribute("data-block-start");
+  const end = node.getAttribute("data-block-end");
+  if (start === null || end === null) return null;
+  return { start: Number(start), end: Number(end), el: node };
+}
+
 export function createPreview(el: HTMLElement): Preview {
   const md = createMdInstance();
   let baseDirCache: string | undefined;
@@ -222,6 +237,26 @@ export function createPreview(el: HTMLElement): Preview {
       const blockTop = nodePos(prev, scroller);
       const blockBottom = next ? nodePos(next, scroller) : blockTop + prev.offsetHeight;
       return blockBottom > top && blockTop < bottom;
+    },
+    findBlockByLine(line: number): Block | null {
+      // Narrowest containing range wins, so a list item beats its list. On a
+      // tie the later node in document order wins, which is the deeper one.
+      const nodes = el.querySelectorAll<HTMLElement>("[data-block-start]");
+      let best: Block | null = null;
+      for (const n of Array.from(nodes)) {
+        const b = readBlock(n);
+        if (!b) continue;
+        if (line < b.start || line >= b.end) continue;
+        if (!best || b.end - b.start <= best.end - best.start) best = b;
+      }
+      return best;
+    },
+    findBlockByElement(target: EventTarget | null): Block | null {
+      const node = target instanceof Node ? target : null;
+      const from = node instanceof Element ? node : node?.parentElement ?? null;
+      const match = from?.closest<HTMLElement>("[data-block-start]") ?? null;
+      if (!match || !el.contains(match)) return null;
+      return readBlock(match);
     },
   };
 }
