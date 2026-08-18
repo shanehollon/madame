@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { createEditor } from "../editor";
+import { createEditor, type Band } from "../editor";
 
 function build() {
   const stack = document.createElement("div");
@@ -93,5 +93,15 @@ describe("editor", () => {
     e.setBands([{ start: 0, end: 1, kind: "caret" }]);
     e.setBands([]);
     expect(els.bands.querySelectorAll(".band").length).toBe(0);
+  });
+
+  it("does not let a caller mutate bands after passing them", () => {
+    const e = createEditor(els.textarea, els.highlight, els.bands);
+    e.setText("a\nb\nc\nd");
+    const list: Band[] = [{ start: 1, end: 3, kind: "caret" }];
+    e.setBands(list);
+    list.push({ start: 0, end: 1, kind: "hover" });
+    els.textarea.dispatchEvent(new Event("scroll"));
+    expect(els.bands.querySelectorAll(".band").length).toBe(1);
   });
 });

@@ -279,6 +279,6 @@ export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement, ba
       el.addEventListener("click", handler);
       el.addEventListener("input", handler);
     },
-    setBands(list) { currentBands = list; paintBands(); },
+    setBands(list) { currentBands = list.slice(); paintBands(); },
   };
 }
