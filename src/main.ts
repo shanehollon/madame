@@ -43,7 +43,7 @@ const splitterEl = document.getElementById("splitter")!;
 const editor = createEditor(
   document.getElementById("editor") as HTMLTextAreaElement,
   document.getElementById("editor-highlight") as HTMLElement,
-  document.getElementById("editor-bands") ?? document.createElement("div"),
+  document.getElementById("editor-bands") as HTMLElement,
 );
 const preview = createPreview(document.getElementById("preview") as HTMLElement);
 const titlebar = createTitlebar(document.getElementById("titlebar")!);
