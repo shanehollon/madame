@@ -34,4 +34,18 @@ describe("editor", () => {
     e.setText("a\nb");
     expect(e.lineAtY(500)).toBeNull();
   });
+
+  it("reports the visible top line from the scroll offset", () => {
+    const e = createEditor(els.textarea, els.highlight, els.bands);
+    e.setText("a\nb\nc\nd\ne");
+    els.textarea.scrollTop = 40;
+    expect(e.getVisibleTopLine()).toBe(2);
+  });
+
+  it("reports line 0 when scrolled to the top", () => {
+    const e = createEditor(els.textarea, els.highlight, els.bands);
+    e.setText("a\nb\nc");
+    els.textarea.scrollTop = 0;
+    expect(e.getVisibleTopLine()).toBe(0);
+  });
 });

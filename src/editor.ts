@@ -171,53 +171,10 @@ export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement, _b
     },
     getElement: () => el,
     getVisibleTopLine() {
-      // Walk highlight's text nodes and use Range to find which source line
-      // is at the top of the editor's viewport. Wrap-aware: a single source
-      // line may span multiple visual lines, so scrollTop / lineHeight gives
-      // a visual-line index, not a source-line index.
-      if (highlight.firstChild) {
-        const editorTop = el.getBoundingClientRect().top;
-        const cs = getComputedStyle(el);
-        const paddingTop = parseFloat(cs.paddingTop) || 0;
-        const target = el.scrollTop;
-        let prevLine = 0;
-        let prevY = 0;
-        let line = 0;
-        let foundAny = false;
-        const walker = document.createTreeWalker(highlight, NodeFilter.SHOW_TEXT);
-        let node = walker.nextNode() as Text | null;
-        while (node) {
-          const text = node.nodeValue ?? "";
-          for (let i = 0; i < text.length; i++) {
-            if (text.charCodeAt(i) === 10) {
-              const range = document.createRange();
-              range.setStart(node, i + 1);
-              range.setEnd(node, i + 1);
-              const rect = range.getBoundingClientRect();
-              if (rect.top === 0 && rect.bottom === 0 && rect.left === 0 && rect.right === 0) {
-                line++;
-                continue;
-              }
-              foundAny = true;
-              const y = rect.top - editorTop - paddingTop + el.scrollTop;
-              line++;
-              if (y > target) {
-                const span = y - prevY;
-                if (span <= 0) return prevLine;
-                const frac = (target - prevY) / span;
-                return prevLine + frac * (line - prevLine);
-              }
-              prevLine = line;
-              prevY = y;
-            }
-          }
-          node = walker.nextNode() as Text | null;
-        }
-        if (foundAny) return prevLine;
-      }
-      // Fallback (highlight disabled / not yet rendered / jsdom): no wrap.
-      const lineHeight = parseFloat(getComputedStyle(el).lineHeight) || 20;
-      return el.scrollTop / lineHeight;
+      // lineTops is measured from the element's top edge and therefore
+      // includes paddingTop; scrollTop is not, so add it back to compare.
+      const paddingTop = parseFloat(getComputedStyle(el).paddingTop) || 0;
+      return lineAtContentY(el.scrollTop + paddingTop);
     },
     lineAtY,
     scrollToLine(line) {
