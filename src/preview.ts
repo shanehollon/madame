@@ -2,6 +2,7 @@ import MarkdownIt from "markdown-it";
 import type Token from "markdown-it/lib/token.mjs";
 import type { Options } from "markdown-it/lib/index.mjs";
 import type StateBlock from "markdown-it/lib/rules_block/state_block.mjs";
+import type { RenderRule } from "markdown-it/lib/renderer.mjs";
 import taskLists from "markdown-it-task-lists";
 import anchor from "markdown-it-anchor";
 import hljs from "highlight.js";
@@ -51,7 +52,7 @@ function frontmatterRule(state: StateBlock, startLine: number, endLine: number, 
   if (silent) return true;
 
   const escape = state.md.utils.escapeHtml;
-  let html = `<table class="frontmatter" data-source-line="0"><tbody>`;
+  let html = `<table class="frontmatter" data-source-line="0" data-block-start="0" data-block-end="${closeLine + 1}"><tbody>`;
   for (const { key, value } of entries) {
     html += `<tr><th scope="row">${escape(key)}</th><td>${escape(value)}</td></tr>`;
   }
@@ -86,15 +87,32 @@ function createMdInstance(): MarkdownIt {
   md.use(taskLists, { enabled: true });
   md.use(anchor, {});
 
-  // Attach data-source-line to top-level block tokens for scroll sync.
+  // Attach data-source-line to top-level block tokens for scroll sync, and a
+  // full source range to every mapped block token (including nested ones) for
+  // block-link highlighting. The two indices are read independently.
   const originalRender = md.renderer.renderToken.bind(md.renderer);
   md.renderer.renderToken = function (tokens: Token[], idx: number, options: Options): string {
     const token = tokens[idx];
-    if (token.map && token.level === 0 && token.nesting !== -1) {
-      token.attrSet("data-source-line", String(token.map[0]));
+    if (token.map && token.nesting !== -1) {
+      if (token.level === 0) token.attrSet("data-source-line", String(token.map[0]));
+      token.attrSet("data-block-start", String(token.map[0]));
+      token.attrSet("data-block-end", String(token.map[1]));
     }
     return originalRender(tokens, idx, options);
   };
+
+  // fence and code_block bypass renderToken: the configured highlight callback
+  // returns a complete <pre> string that markdown-it emits verbatim, dropping
+  // token attributes. Inject the range into the leading tag instead.
+  const tagPre = (rule: RenderRule): RenderRule => (tokens, idx, options, env, self) => {
+    const html = rule(tokens, idx, options, env, self);
+    const token = tokens[idx];
+    if (!token.map) return html;
+    return html.replace("<pre", `<pre data-block-start="${token.map[0]}" data-block-end="${token.map[1]}"`);
+  };
+  md.renderer.rules.fence = tagPre(md.renderer.rules.fence!);
+  md.renderer.rules.code_block = tagPre(md.renderer.rules.code_block!);
+
   return md;
 }
 

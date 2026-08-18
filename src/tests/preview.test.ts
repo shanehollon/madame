@@ -256,4 +256,38 @@ describe("preview", () => {
       expect(p.getFirstVisibleSourceLine()).toBe(0);
     });
   });
+
+  it("stamps a source range on nested blocks, narrower than the enclosing block", () => {
+    const p = createPreview(container);
+    p.render("- one\n- two");
+    const ul = container.querySelector("ul")!;
+    const items = container.querySelectorAll("li");
+    expect(ul.getAttribute("data-block-start")).toBe("0");
+    expect(ul.getAttribute("data-block-end")).toBe("2");
+    expect(items[1].getAttribute("data-block-start")).toBe("1");
+    expect(items[1].getAttribute("data-block-end")).toBe("2");
+  });
+
+  it("stamps a source range on fenced code blocks", () => {
+    const p = createPreview(container);
+    p.render("text\n\n```js\nlet a = 1;\n```");
+    const pre = container.querySelector("pre")!;
+    expect(pre.getAttribute("data-block-start")).toBe("2");
+    expect(pre.getAttribute("data-block-end")).toBe("5");
+  });
+
+  it("stamps a source range on the frontmatter table", () => {
+    const p = createPreview(container);
+    p.render("---\ntitle: Hi\n---\n\nbody");
+    const table = container.querySelector("table.frontmatter")!;
+    expect(table.getAttribute("data-block-start")).toBe("0");
+    expect(table.getAttribute("data-block-end")).toBe("3");
+  });
+
+  it("leaves data-source-line on top-level blocks only", () => {
+    const p = createPreview(container);
+    p.render("- one\n- two");
+    expect(container.querySelector("ul")?.getAttribute("data-source-line")).toBe("0");
+    expect(container.querySelector("li")?.getAttribute("data-source-line")).toBeNull();
+  });
 });
