@@ -104,4 +104,25 @@ describe("editor", () => {
     els.textarea.dispatchEvent(new Event("scroll"));
     expect(els.bands.querySelectorAll(".band").length).toBe(1);
   });
+
+  it("reports the hovered line and suppresses repeats", () => {
+    const e = createEditor(els.textarea, els.highlight, els.bands);
+    e.setText("a\nb\nc\nd");
+    const seen: Array<number | null> = [];
+    e.onHoverLine((l) => seen.push(l));
+    els.textarea.dispatchEvent(new MouseEvent("mousemove", { clientY: 10 }));
+    els.textarea.dispatchEvent(new MouseEvent("mousemove", { clientY: 15 }));
+    els.textarea.dispatchEvent(new MouseEvent("mousemove", { clientY: 50 }));
+    expect(seen).toEqual([0, 2]);
+  });
+
+  it("reports null when the pointer leaves", () => {
+    const e = createEditor(els.textarea, els.highlight, els.bands);
+    e.setText("a\nb");
+    const seen: Array<number | null> = [];
+    e.onHoverLine((l) => seen.push(l));
+    els.textarea.dispatchEvent(new MouseEvent("mousemove", { clientY: 10 }));
+    els.textarea.dispatchEvent(new MouseEvent("mouseleave"));
+    expect(seen).toEqual([0, null]);
+  });
 });

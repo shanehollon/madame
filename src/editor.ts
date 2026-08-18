@@ -18,6 +18,7 @@ export interface Editor {
   getCursorLine(): number;
   getCursorY(): number;
   onCursorMove(cb: (line: number) => void): void;
+  onHoverLine(cb: (line: number | null) => void): void;
   lineAtY(clientY: number): number | null;
   setBands(list: Band[]): void;
 }
@@ -278,6 +279,21 @@ export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement, ba
       el.addEventListener("keyup", handler);
       el.addEventListener("click", handler);
       el.addEventListener("input", handler);
+    },
+    onHoverLine(cb) {
+      // Scanning a cached array is cheap enough per event that no rAF throttle
+      // is needed; deduping on the resolved line keeps the downstream repaint
+      // rate at one per line crossed.
+      let last: number | null = null;
+      let started = false;
+      const emit = (v: number | null) => {
+        if (started && v === last) return;
+        started = true;
+        last = v;
+        cb(v);
+      };
+      el.addEventListener("mousemove", (e) => emit(lineAtY(e.clientY)));
+      el.addEventListener("mouseleave", () => emit(null));
     },
     setBands(list) { currentBands = list.slice(); paintBands(); },
   };
