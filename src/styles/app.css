@@ -223,16 +223,12 @@ body[data-platform="macos"] .titlebar .window-controls { display: none; }
   background: transparent;
 }
 
-.pane.preview-pane .block-caret,
-.pane.preview-pane .block-hover {
-  border-radius: 2px;
-}
 .pane.preview-pane .block-caret {
-  background: var(--block-caret-bg);
+  background-image: linear-gradient(var(--block-caret-bg), var(--block-caret-bg));
   box-shadow: -8px 0 0 var(--block-caret-bg), 8px 0 0 var(--block-caret-bg);
 }
 .pane.preview-pane .block-hover {
-  background: var(--block-hover-bg);
+  background-image: linear-gradient(var(--block-hover-bg), var(--block-hover-bg));
   box-shadow: -8px 0 0 var(--block-hover-bg), 8px 0 0 var(--block-hover-bg);
 }
 
