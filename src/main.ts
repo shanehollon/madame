@@ -255,6 +255,7 @@ async function boot() {
       const res = await ipc.openFile(currentPath);
       editor.setText(res.content);
       preview.render(res.content, dirnameOf(res.path));
+      blockLink?.refresh();
       setDirty(false);
       return;
     }
@@ -266,6 +267,7 @@ async function boot() {
       const res = await ipc.openFile(currentPath);
       editor.setText(res.content);
       preview.render(res.content, dirnameOf(res.path));
+      blockLink?.refresh();
       setDirty(false);
     }
   });
