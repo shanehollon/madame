@@ -39,12 +39,25 @@ export function createBlockLink(params: { editor: Editor; preview: Preview }): B
   }
 
   editor.onCursorMove((line) => { caretLine = line; apply(); });
-  editor.onHoverLine((line) => { hoverLine = line; apply(); });
+  editor.onHoverLine((line) => {
+    // Every editor mousemove reaches this callback; skip the work entirely
+    // when highlighting is off rather than resolving and immediately
+    // discarding a block.
+    if (!enabled) return;
+    hoverLine = line;
+    apply();
+  });
 
   const previewEl = preview.getElement();
   previewEl.addEventListener("mouseover", (e) => {
+    // mouseover bubbles from every nested inline element (links, code spans,
+    // etc.), so dragging the pointer across a paragraph re-fires this per
+    // inline boundary crossed. Skip the two querySelectorAll sweeps and band
+    // repaint in apply() when the resolved hover line hasn't actually moved.
     const block = preview.findBlockByElement(e.target);
-    hoverLine = block ? block.start : null;
+    const line = block ? block.start : null;
+    if (line === hoverLine) return;
+    hoverLine = line;
     apply();
   });
   previewEl.addEventListener("mouseleave", () => { hoverLine = null; apply(); });
