@@ -44,7 +44,7 @@ export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement, ba
     rafId = requestAnimationFrame(() => {
       rafId = null;
       paint();
-      invalidateMetrics();
+      refreshMetrics();
     });
   };
 
@@ -69,6 +69,14 @@ export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement, ba
       return tops;
     };
     if (!highlight.firstChild) return fallback();
+    // jsdom (no layout engine) doesn't implement Range.getBoundingClientRect
+    // at all, unlike Element.getBoundingClientRect which it stubs out to an
+    // all-zero rect. Treat "not implemented" the same as "not measurable"
+    // rather than letting it throw — this only matters in the test
+    // environment; real browsers always implement it.
+    if (typeof Range === "undefined" || typeof Range.prototype.getBoundingClientRect !== "function") {
+      return fallback();
+    }
 
     const editorTop = el.getBoundingClientRect().top;
     const tops: number[] = [paddingTop];
@@ -141,6 +149,19 @@ export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement, ba
     }
   }
 
+  // Drop cached line metrics and repaint any active bands against fresh
+  // measurements. Used by deferred callbacks (rAF, ResizeObserver) whose
+  // invalidation would otherwise leave stale rectangles on screen until some
+  // unrelated event (scroll, setBands) happens to repaint them. Declared
+  // after paintBands/currentBands, and referenced directly (not just via a
+  // deferred closure) by the ResizeObserver registration below, so it must
+  // stay below both of those declarations to avoid a temporal-dead-zone
+  // ReferenceError during createEditor's own synchronous setup.
+  const refreshMetrics = () => {
+    lineTops = null;
+    if (currentBands.length > 0) paintBands();
+  };
+
   el.addEventListener("input", () => {
     invalidateMetrics();
     const t = el.value;
@@ -167,7 +188,7 @@ export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement, ba
   });
 
   if (typeof ResizeObserver !== "undefined") {
-    new ResizeObserver(invalidateMetrics).observe(el);
+    new ResizeObserver(refreshMetrics).observe(el);
   }
 
   return {
@@ -179,6 +200,10 @@ export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement, ba
     onChange: (cb) => { listeners.push(cb); },
     focus: () => el.focus(),
     applyConfig(cfg) {
+      // Invalidate-then-paint (opposite order from the rAF callback) is safe
+      // here: nothing below reads lineTops before paint() re-renders the
+      // overlay, and paintBands is not invoked in this method, so there is no
+      // stale read to worry about.
       invalidateMetrics();
       tabSize = cfg.tab_size;
       tabInsertsSpaces = cfg.tab_inserts_spaces;
