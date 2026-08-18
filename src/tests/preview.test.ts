@@ -308,6 +308,30 @@ describe("preview", () => {
     expect(b?.end).toBe(2);
   });
 
+  // A single-item list and its <li> share an identical [0,1] source range —
+  // a true tie in b.end - b.start. findBlockByLine's `<=` comparison must
+  // keep preferring the later (deeper) node on a tie so the narrowest-wins
+  // rule holds even in the degenerate one-item case.
+  it("resolves a single-item list to the LI on an exact-tie range", () => {
+    const p = createPreview(container);
+    p.render("- one");
+    const b = p.findBlockByLine(0);
+    expect(b?.el.tagName).toBe("LI");
+    expect(b?.start).toBe(0);
+    expect(b?.end).toBe(1);
+  });
+
+  // Same tie shape for blockquote > p: a single-line blockquote's <blockquote>
+  // and its <p> both map to [0,1].
+  it("resolves a single-line blockquote to the P on an exact-tie range", () => {
+    const p = createPreview(container);
+    p.render("> quoted");
+    const b = p.findBlockByLine(0);
+    expect(b?.el.tagName).toBe("P");
+    expect(b?.start).toBe(0);
+    expect(b?.end).toBe(1);
+  });
+
   it("returns null for a blank line between two blocks", () => {
     const p = createPreview(container);
     p.render("first\n\nsecond");
