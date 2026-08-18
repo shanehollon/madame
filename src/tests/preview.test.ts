@@ -31,6 +31,14 @@ describe("preview", () => {
     expect(container.querySelectorAll("td").length).toBe(2);
   });
 
+  it("resolves a table body row to the whole table, not the row", () => {
+    const p = createPreview(container);
+    p.render("| A | B |\n|---|---|\n| 1 | 2 |");
+    // Body row (thead is line 0, the separator is consumed, body row is line 2).
+    const b = p.findBlockByLine(2);
+    expect(b?.el.tagName).toBe("TABLE");
+  });
+
   it("renders strikethrough", () => {
     const p = createPreview(container);
     p.render("~~gone~~");

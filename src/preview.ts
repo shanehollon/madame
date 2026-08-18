@@ -74,6 +74,14 @@ function frontmatterRule(state: StateBlock, startLine: number, endLine: number, 
   return true;
 }
 
+// Table-internal tokens (thead/tbody/tr/th/td) all carry a `map`, but the
+// design treats a whole table as the leaf block-link unit: a row must not
+// out-narrow its table. These tokens are never level 0, so they never
+// received data-source-line to begin with — this set only ever gates the
+// data-block-start/data-block-end attributes below, leaving that path
+// (and its `token.level === 0` condition) untouched.
+const TABLE_INTERNAL = new Set(["thead", "tbody", "tr", "th", "td"]);
+
 function createMdInstance(): MarkdownIt {
   const md: MarkdownIt = new MarkdownIt({
     html: true,
@@ -103,8 +111,10 @@ function createMdInstance(): MarkdownIt {
     const token = tokens[idx];
     if (token.map && token.nesting !== -1) {
       if (token.level === 0) token.attrSet("data-source-line", String(token.map[0]));
-      token.attrSet("data-block-start", String(token.map[0]));
-      token.attrSet("data-block-end", String(token.map[1]));
+      if (!TABLE_INTERNAL.has(token.tag)) {
+        token.attrSet("data-block-start", String(token.map[0]));
+        token.attrSet("data-block-end", String(token.map[1]));
+      }
     }
     return originalRender(tokens, idx, options);
   };
