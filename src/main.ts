@@ -24,6 +24,7 @@ import { createSplitter } from "./splitter";
 import { createTitlebar } from "./titlebar";
 import { createShortcuts } from "./shortcuts";
 import { createScrollSync } from "./scroll-sync";
+import { createBlockLink, type BlockLink } from "./block-link";
 import { showRecentModal } from "./recent";
 import { confirm } from "./confirm";
 import { toast } from "./toast";
@@ -55,6 +56,7 @@ let currentPath: string | null = null;
 let dirty = false;
 let debounceTimer: number | undefined;
 let viewMode: ViewMode = "both";
+let blockLink: BlockLink | undefined;
 
 // --- Helpers ---
 function dirnameOf(p: string): string {
@@ -72,6 +74,7 @@ function applyViewMode(mode: ViewMode) {
   editorPaneEl.classList.toggle("hidden", mode === "preview");
   previewPaneEl.classList.toggle("hidden", mode === "editor");
   splitterEl.style.display = mode === "both" ? "" : "none";
+  blockLink?.refresh();
   appState.view_mode = mode;
   void ipc.writeState(appState);
 }
@@ -81,6 +84,7 @@ function scheduleRender(text: string) {
   debounceTimer = window.setTimeout(() => {
     const base = currentPath ? dirnameOf(currentPath) : undefined;
     preview.render(text, base);
+    blockLink?.refresh();
   }, config.preview.debounce_ms);
 }
 
@@ -103,6 +107,7 @@ async function openPath(path: string) {
     currentPath = res.path;
     editor.setText(res.content);
     preview.render(res.content, dirnameOf(res.path));
+    blockLink?.refresh();
     titlebar.setFilename(res.path);
     setDirty(false);
     appState.last_open_path = res.path;
@@ -226,6 +231,10 @@ async function boot() {
   // Scroll sync
   const sync = createScrollSync(editor, preview);
   sync.setEnabled(config.preview.scroll_sync);
+
+  // Block link — highlights the caret's and pointer's block in both panes
+  blockLink = createBlockLink({ editor, preview });
+  blockLink.setEnabled(config.ui.block_highlight);
 
   // View mode from saved state
   applyViewMode(appState.view_mode);

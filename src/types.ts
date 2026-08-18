@@ -17,6 +17,7 @@ export interface UiConfig {
   theme: "system" | "light" | "dark";
   remember_window: boolean;
   editor_position: "left" | "right";
+  block_highlight: boolean;
 }
 
 export interface FilesConfig {

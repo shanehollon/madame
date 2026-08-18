@@ -51,6 +51,7 @@ pub struct UiConfig {
     pub theme: String,
     pub remember_window: bool,
     pub editor_position: String,
+    pub block_highlight: bool,
 }
 
 impl Default for UiConfig {
@@ -59,6 +60,7 @@ impl Default for UiConfig {
             theme: "system".to_string(),
             remember_window: true,
             editor_position: "right".to_string(),
+            block_highlight: true,
         }
     }
 }
@@ -190,5 +192,11 @@ mod tests {
         .unwrap();
         let cfg = load_or_default(tmp.path()).unwrap();
         assert!(!cfg.editor.syntax_highlighting);
+    }
+
+    #[test]
+    fn block_highlight_defaults_to_true() {
+        let cfg = UiConfig::default();
+        assert!(cfg.block_highlight);
     }
 }

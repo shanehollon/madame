@@ -37,6 +37,7 @@ First run creates `madame_config.yaml` next to the binary. Notable keys:
 - `ui.editor_position` — `left|right` (default: `right`).
 - `preview.debounce_ms` — live-preview render debounce.
 - `preview.scroll_sync` — toggle scroll sync.
+- `ui.block_highlight` — highlight the caret's and pointer's block in both panes (default: `true`).
 - `editor`
   - `word_wrap`
   - `tab_size`
