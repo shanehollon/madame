@@ -20,6 +20,8 @@
   --syn-link-url: #a0a4ab;
   --syn-quote: #737880;
   --syn-marker: #c2410c;
+  --block-caret-bg: rgba(31, 111, 235, 0.07);
+  --block-hover-bg: rgba(31, 111, 235, 0.14);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -39,6 +41,8 @@
     --syn-link-url: #6e7681;
     --syn-quote: #9aa0a6;
     --syn-marker: #ffa657;
+    --block-caret-bg: rgba(121, 192, 255, 0.08);
+    --block-hover-bg: rgba(121, 192, 255, 0.16);
   }
 }
 
@@ -145,7 +149,7 @@ body[data-platform="macos"] .titlebar .window-controls { display: none; }
   background: transparent;
   caret-color: var(--editor-fg);
   position: relative;
-  z-index: 1;
+  z-index: 2;
   overflow-y: scroll;
 }
 .pane.editor-pane .editor-highlight {
@@ -157,13 +161,28 @@ body[data-platform="macos"] .titlebar .window-controls { display: none; }
   font-size: 14px;
   line-height: 1.5;
   color: var(--editor-fg);
-  background: var(--editor-bg);
+  background: transparent;
   pointer-events: none;
   overflow-y: scroll;
   overflow-x: hidden;
-  z-index: 0;
+  z-index: 1;
   tab-size: 2;
 }
+.pane.editor-pane .editor-bands {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.pane.editor-pane .editor-bands .band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-radius: 2px;
+}
+.pane.editor-pane .editor-bands .band-caret { background: var(--block-caret-bg); }
+.pane.editor-pane .editor-bands .band-hover { background: var(--block-hover-bg); }
 .pane.editor-pane textarea.wrap,
 .pane.editor-pane .editor-highlight.wrap {
   white-space: pre-wrap;
@@ -179,7 +198,7 @@ body[data-platform="macos"] .titlebar .window-controls { display: none; }
 .pane.editor-pane .editor-stack.no-highlight .editor-highlight { display: none; }
 .pane.editor-pane .editor-stack.no-highlight textarea {
   color: var(--editor-fg);
-  background: var(--editor-bg);
+  background: transparent;
 }
 
 /* Token palette */

@@ -65,4 +65,33 @@ describe("editor", () => {
     els.textarea.scrollTop = 40;
     expect(e.getVisibleTopLine()).toBe(2);
   });
+
+  it("paints one rectangle per band, positioned by line", () => {
+    const e = createEditor(els.textarea, els.highlight, els.bands);
+    e.setText("a\nb\nc\nd");
+    e.setBands([{ start: 1, end: 3, kind: "caret" }]);
+    const rects = els.bands.querySelectorAll(".band");
+    expect(rects.length).toBe(1);
+    expect(rects[0].classList.contains("band-caret")).toBe(true);
+    expect((rects[0] as HTMLElement).style.top).toBe("20px");
+    expect((rects[0] as HTMLElement).style.height).toBe("40px");
+  });
+
+  it("replaces rather than accumulates bands", () => {
+    const e = createEditor(els.textarea, els.highlight, els.bands);
+    e.setText("a\nb\nc\nd");
+    e.setBands([{ start: 0, end: 1, kind: "caret" }]);
+    e.setBands([{ start: 2, end: 3, kind: "hover" }]);
+    const rects = els.bands.querySelectorAll(".band");
+    expect(rects.length).toBe(1);
+    expect(rects[0].classList.contains("band-hover")).toBe(true);
+  });
+
+  it("clears bands when given an empty list", () => {
+    const e = createEditor(els.textarea, els.highlight, els.bands);
+    e.setText("a\nb");
+    e.setBands([{ start: 0, end: 1, kind: "caret" }]);
+    e.setBands([]);
+    expect(els.bands.querySelectorAll(".band").length).toBe(0);
+  });
 });

@@ -1,5 +1,11 @@
 import { renderHighlight } from "./highlight";
 
+export interface Band {
+  start: number;
+  end: number;
+  kind: "caret" | "hover";
+}
+
 export interface Editor {
   getText(): string;
   setText(text: string): void;
@@ -13,9 +19,10 @@ export interface Editor {
   getCursorY(): number;
   onCursorMove(cb: (line: number) => void): void;
   lineAtY(clientY: number): number | null;
+  setBands(list: Band[]): void;
 }
 
-export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement, _bands: HTMLElement): Editor {
+export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement, bands: HTMLElement): Editor {
   let tabSize = 2;
   let tabInsertsSpaces = true;
   let highlightingEnabled = true;
@@ -108,6 +115,25 @@ export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement, _b
     return Math.max(0, line);
   }
 
+  let currentBands: Band[] = [];
+
+  function paintBands(): void {
+    bands.replaceChildren();
+    if (currentBands.length === 0) return;
+    const tops = getLineTops();
+    const clamp = (i: number) => tops[Math.max(0, Math.min(i, tops.length - 1))];
+    const scroll = el.scrollTop;
+    for (const b of currentBands) {
+      const top = clamp(b.start);
+      const bottom = clamp(b.end);
+      const rect = document.createElement("div");
+      rect.className = `band band-${b.kind}`;
+      rect.style.top = `${top - scroll}px`;
+      rect.style.height = `${Math.max(0, bottom - top)}px`;
+      bands.appendChild(rect);
+    }
+  }
+
   el.addEventListener("input", () => {
     invalidateMetrics();
     const t = el.value;
@@ -118,6 +144,7 @@ export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement, _b
   el.addEventListener("scroll", () => {
     highlight.scrollTop = el.scrollTop;
     highlight.scrollLeft = el.scrollLeft;
+    if (currentBands.length > 0) paintBands();
   });
 
   el.addEventListener("keydown", (e) => {
@@ -252,5 +279,6 @@ export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement, _b
       el.addEventListener("click", handler);
       el.addEventListener("input", handler);
     },
+    setBands(list) { currentBands = list; paintBands(); },
   };
 }
