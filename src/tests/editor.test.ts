@@ -66,6 +66,27 @@ describe("editor", () => {
     expect(e.getVisibleTopLine()).toBe(2);
   });
 
+  it("invalidates cached line metrics when the text changes", () => {
+    // jsdom has no layout, so measureLineTops falls back to a uniform
+    // paddingTop + i * lineHeight table sized to the current line count.
+    // Reading a position first forces that table to be cached; if a later
+    // text change failed to invalidate it, the next read would silently
+    // reuse the stale (shorter) table instead of recomputing against the
+    // new, longer text.
+    const e = createEditor(els.textarea, els.highlight, els.bands);
+    e.setText("a\nb");
+    els.textarea.scrollTop = 100;
+    // 2-line fallback table is [0, 20, 40] (3 entries); content-Y 100 has
+    // nothing greater than it, so lineAtContentY clamps to the last index.
+    expect(e.getVisibleTopLine()).toBe(2);
+
+    e.setText("a\nb\nc\nd\ne\nf\ng\nh");
+    // With fresh metrics for the 8-line text, the fallback table is
+    // [0, 20, ..., 160] and content-Y 100 lands exactly on line 5's top.
+    // A stale cache would still clamp to 2.
+    expect(e.getVisibleTopLine()).toBe(5);
+  });
+
   it("paints one rectangle per band, positioned by line", () => {
     const e = createEditor(els.textarea, els.highlight, els.bands);
     e.setText("a\nb\nc\nd");
