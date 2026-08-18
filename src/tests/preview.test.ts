@@ -319,4 +319,15 @@ describe("preview", () => {
     p.render("hello");
     expect(p.findBlockByElement(document.body)).toBeNull();
   });
+
+  it("skips malformed data-block attributes from raw HTML and returns the correct block", () => {
+    const p = createPreview(container);
+    // Markdown with raw HTML containing invalid data-block attributes followed by a real block
+    p.render('<div data-block-start="x" data-block-end="y">junk</div>\n\nreal block');
+    const b = p.findBlockByLine(2);
+    // Should find the real paragraph block, not the malformed div
+    expect(b?.el.tagName).toBe("P");
+    expect(b?.start).toBe(2);
+    expect(b?.end).toBe(3);
+  });
 });

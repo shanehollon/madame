@@ -129,10 +129,10 @@ function nodePos(node: HTMLElement, scroller: HTMLElement): number {
 }
 
 function readBlock(node: HTMLElement): Block | null {
-  const start = node.getAttribute("data-block-start");
-  const end = node.getAttribute("data-block-end");
-  if (start === null || end === null) return null;
-  return { start: Number(start), end: Number(end), el: node };
+  const start = Number(node.getAttribute("data-block-start"));
+  const end = Number(node.getAttribute("data-block-end"));
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return null;
+  return { start, end, el: node };
 }
 
 export function createPreview(el: HTMLElement): Preview {
