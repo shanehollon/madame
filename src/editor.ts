@@ -12,9 +12,10 @@ export interface Editor {
   getCursorLine(): number;
   getCursorY(): number;
   onCursorMove(cb: (line: number) => void): void;
+  lineAtY(clientY: number): number | null;
 }
 
-export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement): Editor {
+export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement, _bands: HTMLElement): Editor {
   let tabSize = 2;
   let tabInsertsSpaces = true;
   let highlightingEnabled = true;
@@ -34,7 +35,80 @@ export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement): E
 
   const listeners: Array<(t: string) => void> = [];
 
+  // Content-space Y of each line's top, plus a final entry for the content
+  // bottom. Wrap-aware: measured from the highlight overlay, which mirrors the
+  // textarea's text exactly. Rebuilt lazily after any change that moves text.
+  let lineTops: number[] | null = null;
+
+  const invalidateMetrics = () => { lineTops = null; };
+
+  function measureLineTops(): number[] {
+    const cs = getComputedStyle(el);
+    const lineHeight = parseFloat(cs.lineHeight) || 20;
+    const paddingTop = parseFloat(cs.paddingTop) || 0;
+    const lineCount = el.value.split("\n").length;
+
+    const fallback = (): number[] => {
+      const tops: number[] = [];
+      for (let i = 0; i <= lineCount; i++) tops.push(paddingTop + i * lineHeight);
+      return tops;
+    };
+    if (!highlight.firstChild) return fallback();
+
+    const editorTop = el.getBoundingClientRect().top;
+    const tops: number[] = [paddingTop];
+    let measuredAny = false;
+    const walker = document.createTreeWalker(highlight, NodeFilter.SHOW_TEXT);
+    let node = walker.nextNode() as Text | null;
+    while (node) {
+      const text = node.nodeValue ?? "";
+      for (let i = 0; i < text.length; i++) {
+        if (text.charCodeAt(i) !== 10) continue;
+        const range = document.createRange();
+        range.setStart(node, i + 1);
+        range.setEnd(node, i + 1);
+        const rect = range.getBoundingClientRect();
+        if (rect.top === 0 && rect.bottom === 0 && rect.left === 0 && rect.right === 0) {
+          tops.push(tops[tops.length - 1] + lineHeight);
+          continue;
+        }
+        measuredAny = true;
+        tops.push(rect.top - editorTop + el.scrollTop);
+      }
+      node = walker.nextNode() as Text | null;
+    }
+    if (!measuredAny) return fallback();
+    tops.push(tops[tops.length - 1] + lineHeight);
+    return tops;
+  }
+
+  function getLineTops(): number[] {
+    if (!lineTops) lineTops = measureLineTops();
+    return lineTops;
+  }
+
+  function lineAtContentY(y: number): number {
+    const tops = getLineTops();
+    if (y <= tops[0]) return 0;
+    for (let i = 1; i < tops.length; i++) {
+      if (tops[i] > y) {
+        const span = tops[i] - tops[i - 1];
+        if (span <= 0) return i - 1;
+        return (i - 1) + (y - tops[i - 1]) / span;
+      }
+    }
+    return tops.length - 1;
+  }
+
+  function lineAtY(clientY: number): number | null {
+    const y = clientY - el.getBoundingClientRect().top + el.scrollTop;
+    const line = Math.floor(lineAtContentY(y));
+    if (line >= el.value.split("\n").length) return null;
+    return Math.max(0, line);
+  }
+
   el.addEventListener("input", () => {
+    invalidateMetrics();
     const t = el.value;
     for (const cb of listeners) cb(t);
     scheduleHighlight();
@@ -57,6 +131,10 @@ export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement): E
     }
   });
 
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(invalidateMetrics).observe(el);
+  }
+
   return {
     getText: () => el.value,
     setText: (t) => {
@@ -66,6 +144,7 @@ export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement): E
     onChange: (cb) => { listeners.push(cb); },
     focus: () => el.focus(),
     applyConfig(cfg) {
+      invalidateMetrics();
       tabSize = cfg.tab_size;
       tabInsertsSpaces = cfg.tab_inserts_spaces;
       el.classList.toggle("wrap", cfg.word_wrap);
@@ -140,6 +219,7 @@ export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement): E
       const lineHeight = parseFloat(getComputedStyle(el).lineHeight) || 20;
       return el.scrollTop / lineHeight;
     },
+    lineAtY,
     scrollToLine(line) {
       const lineHeight = parseFloat(getComputedStyle(el).lineHeight) || 20;
       el.scrollTop = line * lineHeight;

@@ -1,0 +1,37 @@
+import { describe, it, expect, beforeEach } from "vitest";
+import { createEditor } from "../editor";
+
+function build() {
+  const stack = document.createElement("div");
+  const highlight = document.createElement("pre");
+  const textarea = document.createElement("textarea");
+  const bands = document.createElement("div");
+  stack.append(highlight, textarea, bands);
+  document.body.append(stack);
+  // jsdom has no layout; pin the values the fallback path reads.
+  textarea.style.lineHeight = "20px";
+  textarea.style.padding = "0px";
+  return { stack, highlight, textarea, bands };
+}
+
+describe("editor", () => {
+  let els: ReturnType<typeof build>;
+
+  beforeEach(() => {
+    document.body.innerHTML = "";
+    els = build();
+  });
+
+  it("maps a Y offset to a source line", () => {
+    const e = createEditor(els.textarea, els.highlight, els.bands);
+    e.setText("a\nb\nc\nd");
+    expect(e.lineAtY(0)).toBe(0);
+    expect(e.lineAtY(50)).toBe(2);
+  });
+
+  it("returns null for a Y offset past the end of the text", () => {
+    const e = createEditor(els.textarea, els.highlight, els.bands);
+    e.setText("a\nb");
+    expect(e.lineAtY(500)).toBeNull();
+  });
+});
