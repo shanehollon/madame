@@ -20,7 +20,7 @@ import { homeDir } from "@tauri-apps/api/path";
 
 import { createEditor } from "./editor";
 import { createPreview } from "./preview";
-import { createSplitter } from "./splitter";
+import { createSplitter, type Splitter } from "./splitter";
 import { createTitlebar } from "./titlebar";
 import { createShortcuts } from "./shortcuts";
 import { createScrollSync } from "./scroll-sync";
@@ -57,6 +57,7 @@ let dirty = false;
 let debounceTimer: number | undefined;
 let viewMode: ViewMode = "both";
 let blockLink: BlockLink | undefined;
+let splitter: Splitter | undefined;
 
 // --- Helpers ---
 function dirnameOf(p: string): string {
@@ -74,6 +75,11 @@ function applyViewMode(mode: ViewMode) {
   editorPaneEl.classList.toggle("hidden", mode === "preview");
   previewPaneEl.classList.toggle("hidden", mode === "editor");
   splitterEl.style.display = mode === "both" ? "" : "none";
+  // Panes carry an inline flex ratio from the splitter; a solo pane must drop it
+  // to grow into the full window (flex-grow < 1 only claims part of the space).
+  splitter?.refresh();
+  // Re-resolve the highlight afterwards: the splitter refresh above changes
+  // pane geometry, which moves the editor bands.
   blockLink?.refresh();
   appState.view_mode = mode;
   void ipc.writeState(appState);
@@ -208,7 +214,7 @@ async function boot() {
   }
 
   // Splitter — ratio is always the left-side pane's fraction
-  const splitter = createSplitter({
+  splitter = createSplitter({
     container: panesEl,
     left: editorOnRight ? previewPaneEl : editorPaneEl,
     right: editorOnRight ? editorPaneEl : previewPaneEl,
