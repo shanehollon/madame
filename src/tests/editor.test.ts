@@ -164,4 +164,26 @@ describe("editor", () => {
     expect(els.highlight.querySelector(".tok-heading")).toBeNull();
     expect(els.stack.classList.contains("no-highlight")).toBe(true);
   });
+
+  it("still emits one line span per source line when highlighting is off", () => {
+    // Line measurement reads .hl-line spans, so the plain-text path has to
+    // provide them too or it silently degrades to no-wrap arithmetic.
+    const e = createEditor(els.textarea, els.highlight, els.bands);
+    e.setText("alpha\n\nbravo");
+    e.applyConfig(config);
+    const spans = els.highlight.querySelectorAll(".hl-line");
+    expect(spans.length).toBe(3);
+    expect(spans[0].textContent).toBe("alpha");
+    expect(spans[1].textContent).toBe("");
+    expect(spans[2].textContent).toBe("bravo");
+  });
+
+  it("emits one line span per source line when highlighting is on", () => {
+    const e = createEditor(els.textarea, els.highlight, els.bands);
+    e.setText("# alpha\n\nbravo");
+    // applyConfig paints synchronously; setText alone defers to a frame.
+    e.applyConfig({ ...config, syntax_highlighting: true });
+    expect(els.highlight.querySelectorAll(".hl-line").length).toBe(3);
+    expect(els.highlight.querySelector(".hl-line .tok-heading")).not.toBeNull();
+  });
 });

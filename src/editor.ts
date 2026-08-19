@@ -34,9 +34,22 @@ export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement, ba
   const paint = () => {
     if (highlightingEnabled) {
       highlight.innerHTML = renderHighlight(el.value);
-    } else {
-      highlight.textContent = el.value.endsWith("\n") ? `${el.value} ` : el.value;
+      return;
     }
+    // Highlighting off: plain text, but still one .hl-line span per source
+    // line, because that is what line measurement reads. Built with DOM nodes
+    // so the text needs no escaping.
+    const lines = el.value.split("\n");
+    const frag = document.createDocumentFragment();
+    lines.forEach((line, i) => {
+      const span = document.createElement("span");
+      span.className = "hl-line";
+      span.textContent = line;
+      frag.appendChild(span);
+      if (i < lines.length - 1) frag.appendChild(document.createTextNode("\n"));
+    });
+    if (el.value.endsWith("\n")) frag.appendChild(document.createTextNode(" "));
+    highlight.replaceChildren(frag);
   };
 
   const scheduleHighlight = () => {
@@ -68,40 +81,36 @@ export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement, ba
       for (let i = 0; i <= lineCount; i++) tops.push(paddingTop + i * lineHeight);
       return tops;
     };
-    if (!highlight.firstChild) return fallback();
-    // jsdom (no layout engine) doesn't implement Range.getBoundingClientRect
-    // at all, unlike Element.getBoundingClientRect which it stubs out to an
-    // all-zero rect. Treat "not implemented" the same as "not measurable"
-    // rather than letting it throw — this only matters in the test
-    // environment; real browsers always implement it.
-    if (typeof Range === "undefined" || typeof Range.prototype.getBoundingClientRect !== "function") {
-      return fallback();
-    }
+    // Measure the per-line spans renderHighlight emits. Each is an inline box
+    // covering exactly one source line, so its first client rect is that
+    // line's first visual row even when the line wraps. Anything less than one
+    // span per source line means the overlay is stale or empty (or we are in
+    // jsdom, which has no layout) — fall back rather than measure garbage.
+    const spans = highlight.querySelectorAll<HTMLElement>(".hl-line");
+    if (spans.length !== lineCount) return fallback();
 
     const editorTop = el.getBoundingClientRect().top;
-    const tops: number[] = [paddingTop];
-    let measuredAny = false;
-    const walker = document.createTreeWalker(highlight, NodeFilter.SHOW_TEXT);
-    let node = walker.nextNode() as Text | null;
-    while (node) {
-      const text = node.nodeValue ?? "";
-      for (let i = 0; i < text.length; i++) {
-        if (text.charCodeAt(i) !== 10) continue;
-        const range = document.createRange();
-        range.setStart(node, i + 1);
-        range.setEnd(node, i + 1);
-        const rect = range.getBoundingClientRect();
-        if (rect.top === 0 && rect.bottom === 0 && rect.left === 0 && rect.right === 0) {
-          tops.push(tops[tops.length - 1] + lineHeight);
-          continue;
-        }
-        measuredAny = true;
-        tops.push(rect.top - editorTop + el.scrollTop);
-      }
-      node = walker.nextNode() as Text | null;
+    const raw: number[] = [];
+    for (const span of Array.from(spans)) {
+      const rect = span.getClientRects()[0];
+      if (!rect) return fallback();
+      raw.push(rect.top - editorTop + el.scrollTop);
     }
-    if (!measuredAny) return fallback();
-    tops.push(tops[tops.length - 1] + lineHeight);
+
+    // Span rects sit at the text top, half the leading below the line box top.
+    // Shift the whole table so line 0 lands on paddingTop, which puts every
+    // entry in line-box coordinates and makes the gaps exact line multiples.
+    const offset = raw[0] - paddingTop;
+    const tops = raw.map((v) => v - offset);
+
+    // Content bottom: extend past the last line by however many visual rows it
+    // occupies, so a wrapped last line isn't cut short. Count distinct rect
+    // tops rather than rects — one row yields several fragments when the line
+    // contains nested token spans.
+    const lastRowTops = new Set(
+      Array.from(spans[spans.length - 1].getClientRects()).map((r) => Math.round(r.top)),
+    );
+    tops.push(tops[tops.length - 1] + Math.max(1, lastRowTops.size) * lineHeight);
     return tops;
   }
 

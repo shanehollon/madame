@@ -109,8 +109,9 @@ function renderBlock(line: string): string {
   return renderInline(line);
 }
 
-export function renderHighlight(source: string): string {
-  if (source === "") return "";
+/** Token markup for each source line, one array entry per line. */
+export function renderHighlightLines(source: string): string[] {
+  if (source === "") return [];
   const lines = source.split("\n");
   const out: string[] = [];
   let inFence = false;
@@ -126,7 +127,25 @@ export function renderHighlight(source: string): string {
     }
     out.push(renderBlock(line));
   }
-  let html = out.join("\n");
+  return out;
+}
+
+/**
+ * Token markup with every source line wrapped in its own inline span.
+ *
+ * The wrappers exist so the editor can measure where each source line sits
+ * vertically. Measuring a collapsed Range placed just after a newline does
+ * not work: that position is ambiguous between the end of one line and the
+ * start of the next, and Blink returns an all-zero rect for it, which
+ * silently costs the measurement its wrap-awareness. An inline span around
+ * the whole line always yields client rects, and because inline boxes do not
+ * influence line breaking, the rendered output looks identical.
+ */
+export function renderHighlight(source: string): string {
+  if (source === "") return "";
+  let html = renderHighlightLines(source)
+    .map((line) => `<span class="hl-line">${line}</span>`)
+    .join("\n");
   if (source.endsWith("\n")) html += " ";
   return html;
 }
