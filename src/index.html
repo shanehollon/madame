@@ -25,6 +25,13 @@
           </button>
         </div>
       </div>
+      <div id="find-bar" role="search" aria-label="Find in Markdown" hidden>
+        <input type="text" aria-label="Find in file" placeholder="Find in file" spellcheck="false" autocomplete="off" />
+        <span role="status"></span>
+        <button type="button" data-prev aria-label="Previous match" title="Previous match (Shift+Enter)">↑</button>
+        <button type="button" data-next aria-label="Next match" title="Next match (Enter)">↓</button>
+        <button type="button" data-close aria-label="Close find" title="Close (Esc)">×</button>
+      </div>
       <div class="panes" id="panes">
         <div class="pane editor-pane" id="editor-pane">
           <div class="editor-stack">

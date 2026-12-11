@@ -54,8 +54,11 @@ First run creates `madame_config.yaml` next to the binary. Notable keys:
 | `Ctrl+S`         | Save                        |
 | `Ctrl+Shift+S`   | Save As                     |
 | `Ctrl+R`         | Recent files                |
+| `Ctrl+F` / `Cmd+F` | Find in Markdown source   |
 | `Ctrl+E`         | Toggle editor-only view     |
 | `Ctrl+Shift+E`   | Toggle preview-only view    |
+
+In the find bar, press Enter for the next match, Shift+Enter for the previous match, or Esc to close.
 
 ## Building from source
 

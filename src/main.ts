@@ -19,6 +19,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { homeDir } from "@tauri-apps/api/path";
 
 import { createEditor } from "./editor";
+import { createFindBar } from "./find";
 import { createPreview } from "./preview";
 import { createSplitter, type Splitter } from "./splitter";
 import { createTitlebar } from "./titlebar";
@@ -58,6 +59,9 @@ let debounceTimer: number | undefined;
 let viewMode: ViewMode = "both";
 let blockLink: BlockLink | undefined;
 let splitter: Splitter | undefined;
+const findBar = createFindBar(document.getElementById("find-bar")!, editor, (open) => {
+  if (viewMode === "preview") layoutPanes(open ? "both" : "preview");
+});
 
 // --- Helpers ---
 function dirnameOf(p: string): string {
@@ -70,8 +74,7 @@ function setDirty(v: boolean) {
   titlebar.setDirty(v);
 }
 
-function applyViewMode(mode: ViewMode) {
-  viewMode = mode;
+function layoutPanes(mode: ViewMode) {
   editorPaneEl.classList.toggle("hidden", mode === "preview");
   previewPaneEl.classList.toggle("hidden", mode === "editor");
   splitterEl.style.display = mode === "both" ? "" : "none";
@@ -81,6 +84,12 @@ function applyViewMode(mode: ViewMode) {
   // Re-resolve the highlight afterwards: the splitter refresh above changes
   // pane geometry, which moves the editor bands.
   blockLink?.refresh();
+}
+
+function applyViewMode(mode: ViewMode) {
+  if (mode === "preview") findBar.close();
+  viewMode = mode;
+  layoutPanes(mode);
   appState.view_mode = mode;
   void ipc.writeState(appState);
 }
@@ -110,6 +119,7 @@ async function openPath(path: string) {
   if ((await promptUnsavedIfDirty()) === "cancel") return;
   try {
     const res = await ipc.openFile(path);
+    findBar.close();
     currentPath = res.path;
     editor.setText(res.content, { resetPosition: true });
     preview.render(res.content, dirnameOf(res.path));
@@ -248,6 +258,12 @@ async function boot() {
 
   // Shortcuts (combos read from config.keybindings so users can rebind)
   const kb = config.keybindings;
+  const openFind = () => {
+    if (document.querySelector(".modal-overlay")) return;
+    findBar.open();
+  };
+  shortcuts.on("ctrl+f", openFind);
+  shortcuts.on("meta+f", openFind);
   shortcuts.on(kb.open_file, () => void openDialog());
   shortcuts.on(kb.save, () => void saveCurrent());
   shortcuts.on(kb.save_as, () => void saveAs());

@@ -6,6 +6,11 @@ export interface Band {
   kind: "caret" | "hover";
 }
 
+interface FindMatch {
+  start: number;
+  end: number;
+}
+
 export interface Editor {
   getText(): string;
   setText(text: string, options?: { resetPosition?: boolean }): void;
@@ -21,6 +26,27 @@ export interface Editor {
   onHoverLine(cb: (line: number | null) => void): void;
   lineAtY(clientY: number): number | null;
   setBands(list: Band[]): void;
+  setFindMatch(match: FindMatch | null, reveal: boolean): void;
+}
+
+// The overlay splits source text across syntax tokens. Resolve both offsets
+// to text nodes so a match can cross a token boundary.
+function sourceRange(root: HTMLElement, start: number, end: number): Range | null {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  let offset = 0;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const limit = offset + (node.nodeValue?.length ?? 0);
+    if (offset <= start && (start < limit || (start === end && start === limit))) {
+      range.setStart(node, start - offset);
+    }
+    if (end <= limit) {
+      range.setEnd(node, end - offset);
+      return range;
+    }
+    offset = limit;
+  }
+  return null;
 }
 
 export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement, bands: HTMLElement): Editor {
@@ -31,7 +57,32 @@ export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement, ba
 
   const stack = el.parentElement; // .editor-stack
 
-  const paint = () => {
+  let findMatch: FindMatch | null = null;
+  let markedLine: { element: Element; html: string } | null = null;
+  let revealMatch = false;
+
+  function paintFindMatch() {
+    if (markedLine) {
+      markedLine.element.innerHTML = markedLine.html;
+      markedLine = null;
+    }
+    if (!findMatch) return;
+    const range = sourceRange(highlight, findMatch.start, findMatch.end);
+    if (!range) return;
+    const line = range.startContainer.parentElement!.closest(".hl-line")!;
+    markedLine = { element: line, html: line.innerHTML };
+    const mark = document.createElement("mark");
+    mark.append(range.extractContents());
+    range.insertNode(mark);
+    if (revealMatch) {
+      mark.scrollIntoView({ block: "nearest", inline: "nearest" });
+      el.scrollTop = highlight.scrollTop;
+      el.scrollLeft = highlight.scrollLeft;
+      revealMatch = false;
+    }
+  }
+
+  const paintText = () => {
     if (highlightingEnabled) {
       highlight.innerHTML = renderHighlight(el.value);
       return;
@@ -50,6 +101,12 @@ export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement, ba
     });
     if (el.value.endsWith("\n")) frag.appendChild(document.createTextNode(" "));
     highlight.replaceChildren(frag);
+  };
+
+  const paint = () => {
+    markedLine = null;
+    paintText();
+    paintFindMatch();
   };
 
   const scheduleHighlight = () => {
@@ -173,9 +230,9 @@ export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement, ba
 
   el.addEventListener("input", () => {
     invalidateMetrics();
+    scheduleHighlight();
     const t = el.value;
     for (const cb of listeners) cb(t);
-    scheduleHighlight();
   });
 
   el.addEventListener("scroll", () => {
@@ -265,36 +322,15 @@ export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement, ba
       // wrap enabled, source line N may render across multiple visual lines,
       // so line * lineHeight is not the cursor's real position.
       const target = el.selectionStart;
-      if (highlight.firstChild) {
-        let acc = 0;
-        const walker = document.createTreeWalker(highlight, NodeFilter.SHOW_TEXT);
-        let node = walker.nextNode() as Text | null;
-        while (node) {
-          const text = node.nodeValue ?? "";
-          const len = text.length;
-          if (acc + len >= target) {
-            const offset = target - acc;
-            const range = document.createRange();
-            range.setStart(node, offset);
-            range.setEnd(node, offset);
-            const rect = range.getBoundingClientRect();
-            if (rect.top !== 0 || rect.bottom !== 0 || rect.left !== 0 || rect.right !== 0) {
-              return rect.top - el.getBoundingClientRect().top;
-            }
-            // Range can return an empty rect at end-of-line; back up one char.
-            if (offset > 0) {
-              range.setStart(node, offset - 1);
-              range.setEnd(node, offset);
-              const rect2 = range.getBoundingClientRect();
-              if (rect2.top !== 0 || rect2.bottom !== 0) {
-                return rect2.top - el.getBoundingClientRect().top;
-              }
-            }
-            break;
-          }
-          acc += len;
-          node = walker.nextNode() as Text | null;
+      const range = sourceRange(highlight, target, target);
+      if (range) {
+        let rect = range.getBoundingClientRect();
+        // A collapsed range at end-of-line can be empty. Include the preceding character.
+        if (!rect.width && !rect.height && range.startOffset > 0) {
+          range.setStart(range.startContainer, range.startOffset - 1);
+          rect = range.getBoundingClientRect();
         }
+        if (rect.width || rect.height) return rect.top - el.getBoundingClientRect().top;
       }
       // Fallback (highlight disabled / not yet rendered / jsdom): assume no wrap.
       const cs = getComputedStyle(el);
@@ -337,5 +373,13 @@ export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement, ba
       el.addEventListener("mouseleave", () => emit(null));
     },
     setBands(list) { currentBands = list.slice(); paintBands(); },
+    setFindMatch(match, reveal) {
+      if (reveal && !match && findMatch) el.setSelectionRange(el.selectionStart, el.selectionStart);
+      findMatch = match;
+      revealMatch = reveal;
+      if (match && reveal) el.setSelectionRange(match.start, match.end);
+      // A pending paint will apply the match against the updated source.
+      if (rafId === null) paintFindMatch();
+    },
   };
 }

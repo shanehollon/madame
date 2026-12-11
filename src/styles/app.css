@@ -114,6 +114,32 @@ body {
 body[data-platform="macos"] .titlebar { padding-left: 78px; }
 body[data-platform="macos"] .titlebar .window-controls { display: none; }
 
+#find-bar:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+#find-bar input, #find-bar button {
+  font: inherit;
+  color: inherit;
+  background: var(--editor-bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 3px 6px;
+}
+#find-bar input { min-width: 0; }
+#find-bar [role="status"] { margin: 0 4px; white-space: nowrap; }
+#find-bar button:disabled { opacity: 0.45; }
+.editor-highlight mark {
+  visibility: visible;
+  background: #ffcf54;
+  color: #202020;
+}
+
 .panes {
   flex: 1;
   display: flex;
