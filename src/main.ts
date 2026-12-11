@@ -111,8 +111,9 @@ async function openPath(path: string) {
   try {
     const res = await ipc.openFile(path);
     currentPath = res.path;
-    editor.setText(res.content);
+    editor.setText(res.content, { resetPosition: true });
     preview.render(res.content, dirnameOf(res.path));
+    preview.scrollToSourceLine(0);
     blockLink?.refresh();
     titlebar.setFilename(res.path);
     setDirty(false);

@@ -8,7 +8,7 @@ export interface Band {
 
 export interface Editor {
   getText(): string;
-  setText(text: string): void;
+  setText(text: string, options?: { resetPosition?: boolean }): void;
   onChange(cb: (text: string) => void): void;
   focus(): void;
   applyConfig(cfg: { tab_size: number; tab_inserts_spaces: boolean; word_wrap: boolean; font_family: string | null; font_size: number; syntax_highlighting: boolean }): void;
@@ -202,8 +202,13 @@ export function createEditor(el: HTMLTextAreaElement, highlight: HTMLElement, ba
 
   return {
     getText: () => el.value,
-    setText: (t) => {
+    setText: (t, { resetPosition = false } = {}) => {
       el.value = t;
+      if (resetPosition) {
+        el.setSelectionRange(0, 0);
+        el.scrollTop = 0;
+        el.scrollLeft = 0;
+      }
       el.dispatchEvent(new Event("input"));
     },
     onChange: (cb) => { listeners.push(cb); },

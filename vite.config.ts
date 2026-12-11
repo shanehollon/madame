@@ -10,7 +10,6 @@ export default defineConfig({
   envPrefix: ["VITE_", "TAURI_ENV_*"],
   build: {
     target: "esnext",
-    minify: "esbuild",
     sourcemap: false,
     outDir: "../dist",
     emptyOutDir: true,

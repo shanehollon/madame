@@ -1,8 +1,4 @@
-import MarkdownIt from "markdown-it";
-import type Token from "markdown-it/lib/token.mjs";
-import type { Options } from "markdown-it/lib/index.mjs";
-import type StateBlock from "markdown-it/lib/rules_block/state_block.mjs";
-import type { RenderRule } from "markdown-it/lib/renderer.mjs";
+import MarkdownIt, { type RendererRule, type StateBlock } from "markdown-it";
 import taskLists from "markdown-it-task-lists";
 import anchor from "markdown-it-anchor";
 import hljs from "highlight.js";
@@ -82,8 +78,8 @@ function frontmatterRule(state: StateBlock, startLine: number, endLine: number, 
 // (and its `token.level === 0` condition) untouched.
 const TABLE_INTERNAL = new Set(["thead", "tbody", "tr", "th", "td"]);
 
-function createMdInstance(): MarkdownIt {
-  const md: MarkdownIt = new MarkdownIt({
+function createMdInstance() {
+  const md = new MarkdownIt({
     html: true,
     linkify: true,
     typographer: false,
@@ -107,7 +103,7 @@ function createMdInstance(): MarkdownIt {
   // full source range to every mapped block token (including nested ones) for
   // block-link highlighting. The two indices are read independently.
   const originalRender = md.renderer.renderToken.bind(md.renderer);
-  md.renderer.renderToken = function (tokens: Token[], idx: number, options: Options): string {
+  md.renderer.renderToken = function (tokens, idx, options): string {
     const token = tokens[idx];
     if (token.map && token.nesting !== -1) {
       if (token.level === 0) token.attrSet("data-source-line", String(token.map[0]));
@@ -122,7 +118,7 @@ function createMdInstance(): MarkdownIt {
   // fence and code_block bypass renderToken: the configured highlight callback
   // returns a complete <pre> string that markdown-it emits verbatim, dropping
   // token attributes. Inject the range into the leading tag instead.
-  const tagPre = (rule: RenderRule): RenderRule => (tokens, idx, options, env, self) => {
+  const tagPre = (rule: RendererRule): RendererRule => (tokens, idx, options, env, self) => {
     const html = rule(tokens, idx, options, env, self);
     const token = tokens[idx];
     if (!token.map) return html;
