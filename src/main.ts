@@ -48,7 +48,6 @@ const editor = createEditor(
 );
 const preview = createPreview(document.getElementById("preview") as HTMLElement);
 const titlebar = createTitlebar(document.getElementById("titlebar")!);
-const shortcuts = createShortcuts(window);
 
 // --- App state ---
 let config: Config;
@@ -257,19 +256,20 @@ async function boot() {
   applyViewMode(appState.view_mode);
 
   // Shortcuts (combos read from config.keybindings so users can rebind)
+  const shortcuts = createShortcuts(window, document.getElementById("shortcut-help")!);
   const kb = config.keybindings;
   const openFind = () => {
     if (document.querySelector(".modal-overlay")) return;
     findBar.open();
   };
-  shortcuts.on("ctrl+f", openFind);
-  shortcuts.on("meta+f", openFind);
-  shortcuts.on(kb.open_file, () => void openDialog());
-  shortcuts.on(kb.save, () => void saveCurrent());
-  shortcuts.on(kb.save_as, () => void saveAs());
-  shortcuts.on(kb.recent_files, () => void showRecent());
-  shortcuts.on(kb.toggle_editor_only, () => applyViewMode(viewMode === "editor" ? "both" : "editor"));
-  shortcuts.on(kb.toggle_preview_only, () => applyViewMode(viewMode === "preview" ? "both" : "preview"));
+  shortcuts.on("ctrl+f", openFind, "Find in file");
+  shortcuts.on("meta+f", openFind, "Find in file");
+  shortcuts.on(kb.open_file, () => void openDialog(), "Open file");
+  shortcuts.on(kb.save, () => void saveCurrent(), "Save");
+  shortcuts.on(kb.save_as, () => void saveAs(), "Save as");
+  shortcuts.on(kb.recent_files, () => void showRecent(), "Recent files");
+  shortcuts.on(kb.toggle_editor_only, () => applyViewMode(viewMode === "editor" ? "both" : "editor"), "Toggle editor-only view");
+  shortcuts.on(kb.toggle_preview_only, () => applyViewMode(viewMode === "preview" ? "both" : "preview"), "Toggle preview-only view");
 
   // External change
   await events.onFileChangedExternally(async (path) => {

@@ -48,6 +48,8 @@ First run creates `madame_config.yaml` next to the binary. Notable keys:
 
 ## Keyboard shortcuts (defaults)
 
+Hold Ctrl to see the current app shortcuts.
+
 | Shortcut         | Action                      |
 | ---------------- | --------------------------- |
 | `Ctrl+O`         | Open file                   |

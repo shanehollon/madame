@@ -338,3 +338,22 @@ body[data-platform="macos"] .titlebar .window-controls { display: none; }
   z-index: 200;
   box-shadow: 0 4px 12px rgba(0,0,0,0.3);
 }
+
+#shortcut-help {
+  left: 20px;
+  right: auto;
+  max-width: calc(100vw - 40px);
+  pointer-events: none;
+}
+#shortcut-help dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 4px 16px;
+  align-items: baseline;
+  margin: 8px 0 0;
+}
+#shortcut-help dd {
+  margin: 0;
+  text-align: right;
+  font-size: 12px;
+}
