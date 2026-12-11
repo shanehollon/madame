@@ -15,6 +15,21 @@ describe("preview", () => {
     expect(container.querySelector("h1")?.textContent).toContain("Hello");
   });
 
+  it("keeps preview links highlighted without a navigation target", () => {
+    const p = createPreview(container);
+    p.render([
+      "[Guide](./guide.md) and [Section](#section)",
+      "https://example.com",
+      '<a href="/docs">Docs</a>',
+      '<map name="guide"><area href="/index" alt="Index"></map>',
+    ].join("\n\n"));
+
+    const labels = Array.from(container.querySelectorAll("a.preview-link"), link => link.textContent);
+    expect(labels).toEqual(["Guide", "Section", "https://example.com", "Docs"]);
+    expect(container.querySelector('area[alt="Index"]')).toBeTruthy();
+    expect(container.querySelector("a[href], area[href]")).toBeNull();
+  });
+
   it("renders GFM task lists as checkboxes", () => {
     const p = createPreview(container);
     p.render("- [x] done\n- [ ] pending");

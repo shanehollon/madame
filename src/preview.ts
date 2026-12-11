@@ -174,6 +174,11 @@ export function createPreview(el: HTMLElement): Preview {
       baseDirCache = baseDir;
       try {
         el.innerHTML = md.render(text);
+        // The rendered DOM includes both Markdown links and embedded HTML links.
+        for (const link of el.querySelectorAll("a[href], area[href]")) {
+          link.removeAttribute("href");
+          link.classList.add("preview-link");
+        }
         resolveImagePaths();
       } catch (err) {
         el.innerHTML = "";
