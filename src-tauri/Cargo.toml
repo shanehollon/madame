@@ -1,6 +1,6 @@
 [package]
 name = "madame"
-version = "0.3.2"
+version = "0.4.0"
 description = "Minimal two-pane Markdown editor/viewer"
 edition = "2021"
 
